@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Tomar foto al click</title>
+  <style>
+    a { cursor: pointer; color: blue; text-decoration: underline; }
+    video, canvas { display:block; margin-top:10px; max-width:100%; }
+  </style>
+</head>
+<body>
+  <a id="takePhotoLink">Ingresa a datos</a>
+  <video id="video" autoplay playsinline style="display:none;"></video>
+  <canvas id="canvas" style="display:none;"></canvas>
+  <img id="photo" alt="Foto tomada" style="display:none; margin-top:10px;"/>
+
+  <script>
+    const link = document.getElementById('takePhotoLink');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const photo = document.getElementById('photo');
+
+    async function startAndCapture() {
+      try {
+        // Solicitar cámara
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        video.style.display = 'block';
+
+        // Esperar a que el vídeo cargue suficiente
+        await new Promise(resolve => {
+          if (video.readyState >= 2) resolve();
+          else video.onloadeddata = () => resolve();
+        });
+
+        // Ajustar canvas y dibujar un fotograma
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        // Mostrar la imagen capturada
+        const dataUrl = canvas.toDataURL('image/png');
+        photo.src = dataUrl;
+        photo.style.display = 'block';
+
+        // Descargar la imagen automáticamente (opcional)
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'foto.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        // Detener la cámara
+        stream.getTracks().forEach(t => t.stop());
+        video.style.display = 'none';
+      } catch (err) {
+        alert('No se pudo acceder a la cámara: ' + err.message);
+      }
+    }
+
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      startAndCapture();
+    });
+  </script>
+</body>
+</html>
+
